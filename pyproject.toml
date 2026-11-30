@@ -1,3 +1,26 @@
+[project]
+name = "heart-disease-risk-classification"
+version = "1.0.0"
+description = "Educational cardiac risk classification comparing five scikit-learn models on the UCI Cleveland dataset."
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi==0.162.5",
+    "joblib==1.6.0",
+    "numpy==2.2.6",
+    "pandas==2.3.3",
+    "pydantic==2.14.4",
+    "scikit-learn==1.7.2",
+    "scipy==1.15.3",
+    "starlette==0.52.1",
+    "uvicorn==0.54.0",
+]
+
+[tool.vercel]
+entrypoint = "api:app"
+
+[tool.vercel.fastapi.static]
+exclude = true
+
 [tool.ruff]
 line-length = 100
 target-version = "py310"

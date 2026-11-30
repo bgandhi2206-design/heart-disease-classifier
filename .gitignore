@@ -10,8 +10,11 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Jupyter
+# Jupyter & notebook artifacts
 .ipynb_checkpoints/
+
+# Vercel local CLI state
+.vercel/
 
 # Environment & OS metadata
 .env
@@ -27,6 +30,5 @@ desktop.ini
 temp/
 tmp/
 
-# Keep data/heart.csv (UCI CC BY 4.0 dataset, cited in README and CITATION)
-# Keep models/*.joblib and models/model_metadata.json (~260 KB total, well below 5 MB)
-# so fresh clones launch immediately while missing models trigger auto-training.
+# Note: models/*.joblib, models/model_metadata.json, models/metrics.json (~270 KB total),
+# and data/heart.csv (UCI CC BY 4.0) are intentionally committed for instant inference.
