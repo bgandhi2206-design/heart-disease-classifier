@@ -231,7 +231,7 @@ function showServerUnavailableState(reason) {
   probDot.style.left = "0%";
   resultExplanation.textContent =
     reason ||
-    "Make sure the local app is running (start it with python run.py), then click Update Screening Note or refresh the page.";
+    "Make sure the server is running (`uvicorn api:app` locally), then click Update Screening Note or refresh the page.";
   resultWarnings.hidden = true;
   resultWarnings.textContent = "";
   agreementCount.textContent = "Unavailable";
@@ -258,7 +258,7 @@ async function runPrediction() {
   formStatus.textContent = "Checking models...";
 
   try {
-    const response = await fetch("/predict", {
+    const response = await fetch("/api/predict", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -275,7 +275,7 @@ async function runPrediction() {
     formStatus.textContent = "Screening note updated.";
   } catch (err) {
     showServerUnavailableState();
-    formStatus.textContent = "Could not reach the prediction server. Run `python run.py` and try again.";
+    formStatus.textContent = "Could not reach /api/predict. Confirm the server is running and try again.";
   } finally {
     submitBtn.disabled = false;
   }
@@ -283,11 +283,11 @@ async function runPrediction() {
 
 async function loadModelComparison() {
   try {
-    const response = await fetch("/models");
+    const response = await fetch("/api/models");
     if (!response.ok) {
-      bestModelRationale.textContent = "Model comparison metrics are unavailable until training completes.";
+      bestModelRationale.textContent = "Model comparison metrics are unavailable right now.";
       modelsTableBody.innerHTML =
-        '<tr><td colspan="8">Model comparison is not available yet. Restart with python run.py if models have not finished training.</td></tr>';
+        '<tr><td colspan="8">Model comparison could not be loaded from /api/models.</td></tr>';
       return;
     }
     const data = await response.json();
@@ -339,9 +339,9 @@ async function loadModelComparison() {
     });
   } catch (err) {
     bestModelRationale.textContent =
-      "Could not reach the prediction server to load the model ledger. Start the app with python run.py and refresh.";
+      "Could not reach /api/models to load the model ledger. Start the server (`uvicorn api:app`) and refresh.";
     modelsTableBody.innerHTML =
-      '<tr><td colspan="8">Model comparison unavailable while the local server is offline.</td></tr>';
+      '<tr><td colspan="8">Model comparison unavailable while the prediction API is unreachable.</td></tr>';
   }
 }
 
