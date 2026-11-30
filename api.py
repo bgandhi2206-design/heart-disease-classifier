@@ -1,8 +1,9 @@
-"""FastAPI application serving the Heart Disease Risk Classification UI and API."""
+"""FastAPI application serving the Heart Disease Risk Classification API and static UI."""
 
 from __future__ import annotations
 
 import json
+import os
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -19,15 +20,11 @@ BASE_DIR: Path = Path(__file__).resolve().parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from main import run_pipeline  # noqa: E402
 from predict import load_model_bundle, models_exist, predict_patient  # noqa: E402
 
-WEB_DIR: Path = BASE_DIR / "web"
+PUBLIC_DIR: Path = BASE_DIR / "public"
 MODELS_DIR: Path = BASE_DIR / "models"
-DATA_DIR: Path = BASE_DIR / "data"
-OUTPUTS_DIR: Path = BASE_DIR / "outputs"
-FIGURES_DIR: Path = OUTPUTS_DIR / "figures"
-METADATA_JSON_PATH: Path = MODELS_DIR / "model_metadata.json"
+METRICS_JSON_PATH: Path = MODELS_DIR / "metrics.json"
 
 _FIELD_MESSAGES: dict[str, str] = {
     "age": "Age must be between 1 and 120 years.",
@@ -37,33 +34,18 @@ _FIELD_MESSAGES: dict[str, str] = {
 }
 
 
-def ensure_artifacts_ready() -> None:
-    """Verify trained models and chart figures exist, running training once if missing."""
-    missing_models = not models_exist(MODELS_DIR)
-    missing_figures = not FIGURES_DIR.exists() or not any(FIGURES_DIR.glob("*.png"))
-    if missing_models or missing_figures:
-        if missing_models:
-            print(
-                f"[startup] Model files not found or incomplete in {MODELS_DIR}. "
-                "Running the training pipeline once before starting..."
-            )
-        else:
-            print(
-                f"[startup] Evaluation figures missing in {FIGURES_DIR}. "
-                "Running the training pipeline to regenerate artifacts..."
-            )
-        run_pipeline()
-
-
 @asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
-    """Load trained models once on server startup (auto-training if needed)."""
+    """Preload trained scikit-learn pipelines once on startup from models/."""
     application.state.models_loaded = False
-    ensure_artifacts_ready()
+    if not models_exist(MODELS_DIR):
+        raise RuntimeError(
+            f"Pre-trained models missing in {MODELS_DIR}. "
+            "Run `python main.py` locally and commit models/ before deploying."
+        )
     load_model_bundle.cache_clear()
     load_model_bundle()
     application.state.models_loaded = True
-    print(f"[startup] Loaded all five classifiers from {MODELS_DIR}.")
     yield
     load_model_bundle.cache_clear()
     application.state.models_loaded = False
@@ -75,11 +57,6 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
-
-if WEB_DIR.exists():
-    app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
-FIGURES_DIR.mkdir(parents=True, exist_ok=True)
-app.mount("/figures", StaticFiles(directory=str(FIGURES_DIR)), name="figures")
 
 
 class PatientInput(BaseModel):
@@ -133,31 +110,16 @@ async def friendly_validation_error_handler(
     return JSONResponse(
         status_code=422,
         content={
-            "detail": " ".join(seen_messages) if seen_messages else "Please verify your input values.",
+            "detail": " ".join(seen_messages)
+            if seen_messages
+            else "Please verify your input values.",
             "errors": friendly_errors,
         },
     )
 
 
-@app.get("/", include_in_schema=False)
-def serve_index() -> FileResponse:
-    """Serve the hand-crafted single-page editorial web application."""
-    index_path = WEB_DIR / "index.html"
-    if not index_path.exists():
-        raise HTTPException(status_code=404, detail="Frontend index.html not found.")
-    return FileResponse(index_path)
-
-
-@app.get("/favicon.ico", include_in_schema=False)
-def serve_favicon() -> FileResponse:
-    """Serve the minimal SVG icon cleanly when browsers request /favicon.ico."""
-    icon_path = WEB_DIR / "assets" / "heart-note.svg"
-    if not icon_path.exists():
-        raise HTTPException(status_code=404, detail="Favicon not found.")
-    return FileResponse(icon_path, media_type="image/svg+xml")
-
-
-@app.get("/health")
+@app.get("/api/health")
+@app.get("/health", include_in_schema=False)
 def health_check(request: Request) -> dict[str, Any]:
     """Readiness probe reporting server health and loaded model availability."""
     models_loaded = bool(getattr(request.app.state, "models_loaded", False))
@@ -171,30 +133,22 @@ def health_check(request: Request) -> dict[str, Any]:
     return {"status": "ok", "models_loaded": models_loaded}
 
 
-@app.get("/models")
+@app.get("/api/models")
+@app.get("/models", include_in_schema=False)
 def get_models() -> dict[str, Any]:
-    """Return model comparison metrics, best-model rationale, and figure paths."""
-    if not METADATA_JSON_PATH.exists():
+    """Return precomputed model comparison metrics and static figure URLs from models/metrics.json."""
+    if not METRICS_JSON_PATH.exists():
         raise HTTPException(
             status_code=503,
-            detail="Trained model metadata not found. Run `python main.py` or restart the server to auto-train.",
+            detail="Precomputed metrics file models/metrics.json was not found.",
         )
-    metadata = json.loads(METADATA_JSON_PATH.read_text(encoding="utf-8"))
-    metadata["figures"] = {
-        "roc_curves": "/figures/roc_curves.png",
-        "confusion_matrices": "/figures/confusion_matrices.png",
-        "metric_comparison": "/figures/metric_comparison.png",
-        "eda_class_balance": "/figures/eda_class_balance.png",
-        "eda_distributions": "/figures/eda_distributions_by_class.png",
-        "eda_correlation": "/figures/eda_correlation_heatmap.png",
-        "eda_cp_vs_target": "/figures/eda_cp_vs_target.png",
-    }
-    return metadata
+    return json.loads(METRICS_JSON_PATH.read_text(encoding="utf-8"))
 
 
-@app.post("/predict")
+@app.post("/api/predict")
+@app.post("/predict", include_in_schema=False)
 def predict_endpoint(payload: PatientInput) -> dict[str, Any]:
-    """Run prediction across all five saved classifiers and return consensus notes."""
+    """Run inference across all five pre-trained classifiers and return consensus notes."""
     try:
         load_model_bundle()
         return predict_patient(
@@ -207,6 +161,20 @@ def predict_endpoint(payload: PatientInput) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def serve_favicon() -> FileResponse:
+    """Serve the minimal SVG icon cleanly when requested locally."""
+    icon_path = PUBLIC_DIR / "assets" / "heart-note.svg"
+    if not icon_path.exists():
+        raise HTTPException(status_code=404, detail="Favicon not found.")
+    return FileResponse(icon_path, media_type="image/svg+xml")
+
+
+# Locally (`uvicorn api:app`), serve public/ at root so static assets work identically to Vercel CDN.
+if PUBLIC_DIR.exists() and not os.environ.get("VERCEL"):
+    app.mount("/", StaticFiles(directory=str(PUBLIC_DIR), html=True), name="public")
 
 
 if __name__ == "__main__":

@@ -72,13 +72,19 @@ def validate_patient_inputs(age: float, chol: float, trestbps: float, cp: int) -
     if age < 25 or age > 85:
         warnings.append("Age falls outside the 29-77 year range seen in the Cleveland cohort.")
     if trestbps >= 160:
-        warnings.append("That blood pressure looks unusually high, please double-check the cuff reading.")
+        warnings.append(
+            "That blood pressure looks unusually high, please double-check the cuff reading."
+        )
     elif trestbps < 90:
-        warnings.append("That resting blood pressure looks unusually low, please double-check the entry.")
+        warnings.append(
+            "That resting blood pressure looks unusually low, please double-check the entry."
+        )
     if chol >= 320:
         warnings.append("That cholesterol value is markedly elevated; verify the unit is mg/dL.")
     elif chol < 120:
-        warnings.append("That cholesterol value is below the Cleveland cohort minimum (126 mg/dL); please verify.")
+        warnings.append(
+            "That cholesterol value is below the Cleveland cohort minimum (126 mg/dL); please verify."
+        )
     return warnings
 
 
@@ -118,19 +124,31 @@ def _build_plain_english_explanation(
 
     numeric_cues: list[str] = []
     if age >= age_mean + 4:
-        numeric_cues.append(f"age ({int(round(age))}) is above the cohort average of {age_mean:.0f}")
+        numeric_cues.append(
+            f"age ({int(round(age))}) is above the cohort average of {age_mean:.0f}"
+        )
     elif age <= age_mean - 4:
-        numeric_cues.append(f"age ({int(round(age))}) is younger than the cohort average of {age_mean:.0f}")
+        numeric_cues.append(
+            f"age ({int(round(age))}) is younger than the cohort average of {age_mean:.0f}"
+        )
 
     if trestbps >= 140:
-        numeric_cues.append(f"resting blood pressure ({int(round(trestbps))} mm Hg) sits in an elevated range")
+        numeric_cues.append(
+            f"resting blood pressure ({int(round(trestbps))} mm Hg) sits in an elevated range"
+        )
     elif trestbps <= 120:
-        numeric_cues.append(f"resting blood pressure ({int(round(trestbps))} mm Hg) sits in a calmer range")
+        numeric_cues.append(
+            f"resting blood pressure ({int(round(trestbps))} mm Hg) sits in a calmer range"
+        )
 
     if chol >= 260:
-        numeric_cues.append(f"total cholesterol ({int(round(chol))} mg/dL) is higher than the cohort average ({chol_mean:.0f})")
+        numeric_cues.append(
+            f"total cholesterol ({int(round(chol))} mg/dL) is higher than the cohort average ({chol_mean:.0f})"
+        )
     elif chol <= 210:
-        numeric_cues.append(f"total cholesterol ({int(round(chol))} mg/dL) is below the cohort average ({chol_mean:.0f})")
+        numeric_cues.append(
+            f"total cholesterol ({int(round(chol))} mg/dL) is below the cohort average ({chol_mean:.0f})"
+        )
 
     if numeric_cues:
         notes.append("Clinically, " + "; ".join(numeric_cues) + ".")
@@ -229,8 +247,12 @@ def _parse_args() -> argparse.Namespace:
         description="Predict Heart Disease risk from age, cholesterol, resting BP, and chest pain type."
     )
     parser.add_argument("--age", type=float, required=True, help="Patient age in years.")
-    parser.add_argument("--chol", type=float, required=True, help="Total serum cholesterol in mg/dL.")
-    parser.add_argument("--trestbps", type=float, required=True, help="Resting systolic blood pressure in mm Hg.")
+    parser.add_argument(
+        "--chol", type=float, required=True, help="Total serum cholesterol in mg/dL."
+    )
+    parser.add_argument(
+        "--trestbps", type=float, required=True, help="Resting systolic blood pressure in mm Hg."
+    )
     parser.add_argument(
         "--cp",
         type=int,
@@ -250,7 +272,9 @@ def main() -> None:
         print(json.dumps(result, indent=2))
         return
 
-    print(f"Predicted class : {result['predicted_class']} ({result['probability']:.1%} probability via {result['best_model']})")
+    print(
+        f"Predicted class : {result['predicted_class']} ({result['probability']:.1%} probability via {result['best_model']})"
+    )
     print(f"Summary         : {result['summary']}")
     print(f"Notes           : {result['explanation']}")
     if result["warnings"]:
@@ -259,7 +283,9 @@ def main() -> None:
     print("\nModel votes:")
     for vote in result["model_votes"]:
         tag = " [selected]" if vote["is_best"] else ""
-        print(f"  - {vote['model']:<20} {vote['predicted_class']:<17} ({vote['probability']:.1%}){tag}")
+        print(
+            f"  - {vote['model']:<20} {vote['predicted_class']:<17} ({vote['probability']:.1%}){tag}"
+        )
     print(f"\nNote: {result['disclaimer']}")
 
 

@@ -6,12 +6,13 @@ from pathlib import Path
 from typing import Any
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.colors import LinearSegmentedColormap
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.colors import LinearSegmentedColormap
 
 from src.config import (
     CLASS_LABELS,
@@ -82,7 +83,10 @@ def load_raw_data(
     except Exception as exc:
         if csv_path.exists():
             df = pd.read_csv(csv_path)
-            return df, f"local CSV fallback ({csv_path.name}; remote unavailable: {type(exc).__name__})"
+            return (
+                df,
+                f"local CSV fallback ({csv_path.name}; remote unavailable: {type(exc).__name__})",
+            )
         raise RuntimeError(
             f"Failed to fetch UCI dataset id={dataset_id} and fallback file {csv_path} was not found."
         ) from exc
@@ -96,7 +100,9 @@ def clean_data(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
         raise ValueError(f"Dataset is missing required columns: {missing_cols}")
 
     initial_rows = int(len(df))
-    full_missing = {col: int(df[col].isna().sum()) for col in df.columns if df[col].isna().sum() > 0}
+    full_missing = {
+        col: int(df[col].isna().sum()) for col in df.columns if df[col].isna().sum() > 0
+    }
 
     # Drop exact full-record duplicates first so genuine distinct patients sharing
     # only the 4 subset features are preserved.
@@ -145,7 +151,9 @@ def clean_data(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
         "rows_dropped_invalid_or_missing": rows_dropped_invalid_or_missing,
         "final_rows": int(len(cleaned)),
         "class_distribution": {CLASS_LABELS[int(k)]: int(v) for k, v in class_counts.items()},
-        "raw_num_distribution": {int(k): int(v) for k, v in cleaned[RAW_TARGET_COL].value_counts().sort_index().items()},
+        "raw_num_distribution": {
+            int(k): int(v) for k, v in cleaned[RAW_TARGET_COL].value_counts().sort_index().items()
+        },
     }
     return cleaned.reset_index(drop=True), audit
 
@@ -173,7 +181,9 @@ def plot_class_balance(df: pd.DataFrame, figures_dir: Path = FIGURES_DIR) -> Pat
     counts = df[TARGET_COL].value_counts().sort_index()
     labels = [CLASS_LABELS[i] for i in counts.index]
     colors = [PALETTE["teal"], PALETTE["soft_red"]]
-    bars = axes[0].bar(labels, counts.values, color=colors, width=0.52, edgecolor=PALETTE["ink"], linewidth=0.6)
+    bars = axes[0].bar(
+        labels, counts.values, color=colors, width=0.52, edgecolor=PALETTE["ink"], linewidth=0.6
+    )
     axes[0].set_title("Binarized Classification Target", fontfamily="serif", pad=10)
     axes[0].set_ylabel("Patients")
     axes[0].set_ylim(0, max(counts.values) * 1.2)
@@ -368,7 +378,14 @@ def plot_cp_vs_target(df: pd.DataFrame, figures_dir: Path = FIGURES_DIR) -> Path
     axes[0].legend(loc="upper left")
     for bar in list(b0) + list(b1):
         h = bar.get_height()
-        axes[0].text(bar.get_x() + bar.get_width() / 2, h + 1.8, f"{int(h)}", ha="center", va="bottom", fontsize=8.8)
+        axes[0].text(
+            bar.get_x() + bar.get_width() / 2,
+            h + 1.8,
+            f"{int(h)}",
+            ha="center",
+            va="bottom",
+            fontsize=8.8,
+        )
 
     rate_bars = axes[1].bar(
         x,

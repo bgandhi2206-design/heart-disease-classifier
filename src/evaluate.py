@@ -9,11 +9,12 @@ from typing import Any
 
 import joblib
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.colors import LinearSegmentedColormap
 import numpy as np
 import pandas as pd
+from matplotlib.colors import LinearSegmentedColormap
 from sklearn.metrics import (
     accuracy_score,
     confusion_matrix,
@@ -100,7 +101,9 @@ def evaluate_models(
 
     comparison_df = (
         pd.DataFrame(rows)
-        .sort_values(by=["recall", "f1", "roc_auc", "accuracy"], ascending=[False, False, False, False])
+        .sort_values(
+            by=["recall", "f1", "roc_auc", "accuracy"], ascending=[False, False, False, False]
+        )
         .reset_index(drop=True)
     )
     return comparison_df, artifacts
@@ -258,7 +261,11 @@ def plot_confusion_matrices(
         fontsize=9.6,
         color=PALETTE["ink_muted"],
         linespacing=1.45,
-        bbox={"boxstyle": "round,pad=0.8", "facecolor": PALETTE["paper_alt"], "edgecolor": PALETTE["rule"]},
+        bbox={
+            "boxstyle": "round,pad=0.8",
+            "facecolor": PALETTE["paper_alt"],
+            "edgecolor": PALETTE["rule"],
+        },
     )
 
     fig.tight_layout()
@@ -320,14 +327,15 @@ def plot_metric_comparison(
             )
 
     tick_labels = [
-        f"{name}\n[Selected]" if name == best_name else name
-        for name in comparison_df["model"]
+        f"{name}\n[Selected]" if name == best_name else name for name in comparison_df["model"]
     ]
     ax.set_xticks(x)
     ax.set_xticklabels(tick_labels, fontsize=9.8)
     ax.set_ylim(0.0, 1.06)
     ax.set_ylabel("Score (Test Set)")
-    ax.set_title("Model Performance Comparison Across Five Evaluation Metrics", fontfamily="serif", pad=12)
+    ax.set_title(
+        "Model Performance Comparison Across Five Evaluation Metrics", fontfamily="serif", pad=12
+    )
     ax.xaxis.grid(False)
     ax.legend(loc="upper right", ncol=5, fontsize=8.8)
 
@@ -415,4 +423,30 @@ def save_artifacts(
         "models": comparison_df.to_dict(orient="records"),
     }
     METADATA_JSON_PATH.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+
+    metrics_payload: dict[str, Any] = {
+        "project": metadata["project"],
+        "generated_at": metadata["generated_at"],
+        "dataset": {
+            "total_rows": metadata["dataset"]["total_rows"],
+            "train_rows": metadata["dataset"]["train_rows"],
+            "test_rows": metadata["dataset"]["test_rows"],
+            "features": metadata["dataset"]["features"],
+            "class_labels": metadata["dataset"]["class_labels"],
+        },
+        "best_model": metadata["best_model"],
+        "models": metadata["models"],
+        "figures": {
+            "roc_curves": "/figures/roc_curves.png",
+            "confusion_matrices": "/figures/confusion_matrices.png",
+            "metric_comparison": "/figures/metric_comparison.png",
+            "eda_class_balance": "/figures/eda_class_balance.png",
+            "eda_distributions": "/figures/eda_distributions_by_class.png",
+            "eda_correlation": "/figures/eda_correlation_heatmap.png",
+            "eda_cp_vs_target": "/figures/eda_cp_vs_target.png",
+        },
+    }
+    (MODELS_DIR / "metrics.json").write_text(
+        json.dumps(metrics_payload, indent=2), encoding="utf-8"
+    )
     return metadata

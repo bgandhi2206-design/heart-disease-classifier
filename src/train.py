@@ -44,7 +44,9 @@ def set_global_seeds(seed: int = RANDOM_STATE) -> None:
     np.random.seed(seed)
 
 
-def get_model_specs(seed: int = RANDOM_STATE) -> list[tuple[str, BaseEstimator, dict[str, list[Any]]]]:
+def get_model_specs(
+    seed: int = RANDOM_STATE,
+) -> list[tuple[str, BaseEstimator, dict[str, list[Any]]]]:
     """Return the five candidate classifiers and their GridSearchCV parameter grids."""
     return [
         (
@@ -137,7 +139,9 @@ def train_all_models(
             TrainedModelResult(
                 name=name,
                 pipeline=grid.best_estimator_,
-                best_params={k.replace("classifier__", ""): v for k, v in grid.best_params_.items()},
+                best_params={
+                    k.replace("classifier__", ""): v for k, v in grid.best_params_.items()
+                },
                 cv_f1_mean=float(cv_results["mean_test_f1"][best_idx]),
                 cv_f1_std=float(cv_results["std_test_f1"][best_idx]),
                 cv_recall_mean=float(cv_results["mean_test_recall"][best_idx]),
