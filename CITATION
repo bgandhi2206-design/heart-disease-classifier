@@ -1,0 +1,18 @@
+Dataset Citation
+================
+
+This project uses the Heart Disease (Cleveland) dataset from the UCI Machine Learning Repository:
+
+Janosi, Andras, William Steinbrunn, Matthias Pfisterer, and Robert Detrano.
+"Heart Disease." UCI Machine Learning Repository, 1988.
+DOI: https://doi.org/10.24432/C52P4X
+URL: https://archive.ics.uci.edu/dataset/45/heart+disease
+
+Original clinical study reference:
+Detrano, R., Janosi, A., Steinbrunn, W., Pfisterer, M., Schmid, J., Sandhu, S., Guppy, K.,
+Lee, S., & Froelicher, V. (1989). International application of a new probability algorithm
+for the diagnosis of coronary artery disease. American Journal of Cardiology, 64(5), 304-310.
+
+License note:
+The UCI Heart Disease dataset is distributed under Creative Commons Attribution 4.0
+International (CC BY 4.0), which permits redistribution with attribution.

@@ -1,0 +1,32 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches & compiled bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment & OS metadata
+.env
+.env.*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+temp/
+tmp/
+
+# Keep data/heart.csv (UCI CC BY 4.0 dataset, cited in README and CITATION)
+# Keep models/*.joblib and models/model_metadata.json (~260 KB total, well below 5 MB)
+# so fresh clones launch immediately while missing models trigger auto-training.

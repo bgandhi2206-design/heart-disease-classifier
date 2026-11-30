@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heart Disease Risk Classification — Clinical Risk Notes</title>
+  <link rel="icon" type="image/svg+xml" href="/static/assets/heart-note.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#intake-form">Skip to patient intake</a>
+
+  <header class="masthead">
+    <div class="container masthead-inner">
+      <div class="masthead-left">
+        <p class="eyebrow">Clinical Screening Notes · UCI Cleveland Cohort (n = 303)</p>
+        <h1>Heart Disease Risk Classification</h1>
+      </div>
+      <div class="masthead-right">
+        <img
+          src="/static/assets/heart-note.svg"
+          alt="Hand-drawn heart and pulse line illustration"
+          class="masthead-illustration"
+          width="120"
+          height="72"
+        />
+        <nav class="masthead-nav" aria-label="Page sections">
+          <a href="#assessment">Assessment</a>
+          <a href="#model-ledger">Model Ledger</a>
+          <a href="#method-and-limits">How It Works &amp; Limits</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Asymmetric Editorial Workspace: Left Notes + Result / Right Intake Form -->
+    <section id="assessment" class="editorial-split" aria-labelledby="assessment-heading">
+      <div class="notes-column">
+        <div class="intro-block">
+          <h2 id="assessment-heading" class="section-serif">Four routine readings, five second opinions.</h2>
+          <p class="lead-copy">
+            Enter a patient's age, serum cholesterol, resting blood pressure, and chest-pain presentation.
+            Five calibrated classifiers trained on the Cleveland cardiology dataset weigh those four details
+            and report where they agree or disagree.
+          </p>
+        </div>
+
+        <hr class="hairline" />
+
+        <!-- Live Result Sheet -->
+        <section id="result-sheet" class="result-sheet is-idle" aria-live="polite" aria-label="Prediction results">
+          <div class="result-header">
+            <span class="result-kicker">Screening Note</span>
+            <span id="result-badge" class="result-badge">Evaluating</span>
+          </div>
+
+          <h3 id="result-headline" class="result-headline">
+            Enter patient measurements to generate a screening estimate.
+          </h3>
+
+          <div class="probability-block">
+            <div class="probability-meta">
+              <span class="probability-label">
+                Estimated risk (<span id="best-model-inline">Primary model</span>)
+              </span>
+              <span id="probability-value" class="probability-value tabular">—</span>
+            </div>
+            <div
+              class="prob-scale"
+              role="img"
+              aria-label="Probability scale from 0 to 100 percent"
+            >
+              <div class="prob-track">
+                <div id="prob-fill" class="prob-fill" style="width: 0%;"></div>
+                <div class="prob-threshold" title="50% classification threshold"></div>
+                <div id="prob-dot" class="prob-dot" style="left: 0%;"></div>
+              </div>
+              <div class="prob-ticks tabular">
+                <span>0%</span>
+                <span>50% threshold</span>
+                <span>100%</span>
+              </div>
+            </div>
+          </div>
+
+          <p id="result-explanation" class="result-explanation"></p>
+
+          <div id="result-warnings" class="result-warnings" hidden></div>
+
+          <div class="votes-section">
+            <div class="votes-header">
+              <span class="votes-title">Model agreement</span>
+              <span id="agreement-count" class="agreement-count tabular">—</span>
+            </div>
+            <ul id="model-votes-list" class="votes-list"></ul>
+          </div>
+
+          <p id="result-disclaimer" class="result-disclaimer">
+            This estimate is an educational illustration based on four features from 303 historical patient records.
+            It is not a medical diagnosis—please speak with a doctor about any symptoms or lab values.
+          </p>
+        </section>
+      </div>
+
+      <!-- Right Column: Patient Intake Form -->
+      <div class="form-column">
+        <div class="form-header">
+          <div>
+            <p class="eyebrow">Patient Intake</p>
+            <h2 class="section-serif">Clinical Measurements</h2>
+          </div>
+          <button type="button" id="load-sample-btn" class="text-action">
+            Reset to sample patient
+          </button>
+        </div>
+
+        <form id="intake-form" class="intake-form" novalidate>
+          <!-- Age -->
+          <div class="field-group">
+            <div class="field-top">
+              <label for="age-input">Age</label>
+              <div class="number-wrap">
+                <input
+                  id="age-input"
+                  name="age"
+                  type="number"
+                  min="1"
+                  max="120"
+                  step="1"
+                  value="54"
+                  required
+                  class="number-input tabular"
+                />
+                <span class="unit">yrs</span>
+              </div>
+            </div>
+            <input
+              id="age-slider"
+              type="range"
+              min="20"
+              max="90"
+              step="1"
+              value="54"
+              aria-label="Age slider"
+              class="range-slider"
+            />
+            <div class="range-bounds tabular">
+              <span>20</span>
+              <span>Cleveland range: 29–77 yrs</span>
+              <span>90</span>
+            </div>
+            <p class="helper-line">Patient age in years at the time of clinical evaluation.</p>
+            <p id="age-feedback" class="field-feedback" role="status"></p>
+          </div>
+
+          <!-- Cholesterol -->
+          <div class="field-group">
+            <div class="field-top">
+              <label for="chol-input">Serum Cholesterol</label>
+              <div class="number-wrap">
+                <input
+                  id="chol-input"
+                  name="chol"
+                  type="number"
+                  min="1"
+                  max="1000"
+                  step="1"
+                  value="240"
+                  required
+                  class="number-input tabular"
+                />
+                <span class="unit">mg/dL</span>
+              </div>
+            </div>
+            <input
+              id="chol-slider"
+              type="range"
+              min="100"
+              max="600"
+              step="1"
+              value="240"
+              aria-label="Serum cholesterol slider"
+              class="range-slider"
+            />
+            <div class="range-bounds tabular">
+              <span>100</span>
+              <span>Cohort median: 241 mg/dL</span>
+              <span>600</span>
+            </div>
+            <p class="helper-line">Total cholesterol in mg/dL, usually listed on a fasting lipid report.</p>
+            <p id="chol-feedback" class="field-feedback" role="status"></p>
+          </div>
+
+          <!-- Resting Blood Pressure -->
+          <div class="field-group">
+            <div class="field-top">
+              <label for="trestbps-input">Resting Blood Pressure</label>
+              <div class="number-wrap">
+                <input
+                  id="trestbps-input"
+                  name="trestbps"
+                  type="number"
+                  min="1"
+                  max="300"
+                  step="1"
+                  value="130"
+                  required
+                  class="number-input tabular"
+                />
+                <span class="unit">mm Hg</span>
+              </div>
+            </div>
+            <input
+              id="trestbps-slider"
+              type="range"
+              min="80"
+              max="220"
+              step="1"
+              value="130"
+              aria-label="Resting blood pressure slider"
+              class="range-slider"
+            />
+            <div class="range-bounds tabular">
+              <span>80</span>
+              <span>Cohort median: 130 mm Hg</span>
+              <span>220</span>
+            </div>
+            <p class="helper-line">Resting systolic blood pressure in mm Hg, measured at clinic intake.</p>
+            <p id="trestbps-feedback" class="field-feedback" role="status"></p>
+          </div>
+
+          <!-- Chest Pain Type -->
+          <fieldset class="field-group cp-fieldset">
+            <legend>Chest Pain Presentation</legend>
+            <p class="helper-line legend-helper">
+              Choose the description that best fits the patient's reported chest symptoms.
+            </p>
+            <div class="radio-stack">
+              <label class="radio-option">
+                <input type="radio" name="cp" value="1" />
+                <span class="radio-mark" aria-hidden="true"></span>
+                <span class="radio-copy">
+                  <strong>Typical angina</strong>
+                  <span>Substernal chest pressure brought on by exertion or stress and relieved by rest.</span>
+                </span>
+              </label>
+
+              <label class="radio-option">
+                <input type="radio" name="cp" value="2" />
+                <span class="radio-mark" aria-hidden="true"></span>
+                <span class="radio-copy">
+                  <strong>Atypical angina</strong>
+                  <span>Chest discomfort sharing some, though not all, classic exertion triggers.</span>
+                </span>
+              </label>
+
+              <label class="radio-option">
+                <input type="radio" name="cp" value="3" checked />
+                <span class="radio-mark" aria-hidden="true"></span>
+                <span class="radio-copy">
+                  <strong>Non-anginal pain</strong>
+                  <span>Sharp, localized, or positional chest pain unlikely to stem from coronary ischemia.</span>
+                </span>
+              </label>
+
+              <label class="radio-option">
+                <input type="radio" name="cp" value="4" />
+                <span class="radio-mark" aria-hidden="true"></span>
+                <span class="radio-copy">
+                  <strong>No symptoms (asymptomatic)</strong>
+                  <span>No chest pain reported; in this hospital cohort, silent cases still carried high prevalence.</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="form-actions">
+            <button type="submit" id="submit-btn" class="primary-button">
+              Update Screening Note
+            </button>
+            <span id="form-status" class="form-status" role="status"></span>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <hr class="section-rule" />
+
+    <!-- Model Comparison Section -->
+    <section id="model-ledger" class="ledger-section" aria-labelledby="ledger-heading">
+      <div class="ledger-header">
+        <div>
+          <p class="eyebrow">Validation Ledger · 80/20 Stratified Holdout &amp; 5-Fold CV</p>
+          <h2 id="ledger-heading" class="section-serif">Comparing Five Screening Models</h2>
+        </div>
+        <p id="best-model-rationale" class="ledger-rationale">
+          Loading comparison metrics from the training pipeline...
+        </p>
+      </div>
+
+      <div class="table-scroll">
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th scope="col">Model</th>
+              <th scope="col" class="num-col">Recall</th>
+              <th scope="col" class="num-col">F1</th>
+              <th scope="col" class="num-col">ROC-AUC</th>
+              <th scope="col" class="num-col">Precision</th>
+              <th scope="col" class="num-col">Accuracy</th>
+              <th scope="col" class="num-col">5-Fold CV (F1)</th>
+              <th scope="col" class="num-col">Train Time</th>
+            </tr>
+          </thead>
+          <tbody id="models-table-body"></tbody>
+        </table>
+      </div>
+
+      <!-- Required Embedded ROC + Confusion Matrices -->
+      <div class="figure-pair">
+        <figure class="editorial-figure">
+          <img
+            id="fig-roc"
+            src="/figures/roc_curves.png"
+            alt="Test-set ROC curves comparing all five classifiers"
+            loading="lazy"
+          />
+          <figcaption>
+            <strong>Receiver Operating Characteristic (Test Set, n = 61).</strong>
+            True positive rate vs. false positive rate across probability thresholds.
+          </figcaption>
+        </figure>
+
+        <figure class="editorial-figure">
+          <img
+            id="fig-metrics"
+            src="/figures/metric_comparison.png"
+            alt="Grouped bar chart comparing Accuracy, Precision, Recall, F1, and ROC-AUC"
+            loading="lazy"
+          />
+          <figcaption>
+            <strong>Side-by-Side Test Metrics.</strong>
+            All five tuned estimators reach comparable holdout accuracy (~82%), with K-Nearest Neighbors edging ahead on Recall and ROC-AUC.
+          </figcaption>
+        </figure>
+      </div>
+
+      <figure class="editorial-figure figure-wide">
+        <img
+          id="fig-cm"
+          src="/figures/confusion_matrices.png"
+          alt="2x3 confusion matrix grid for all five models"
+          loading="lazy"
+        />
+        <figcaption>
+          <strong>Test-Set Confusion Matrices.</strong>
+          Prioritizing recall keeps false negatives (bottom-left cell of each matrix) as low as possible without flooding follow-up checks.
+        </figcaption>
+      </figure>
+
+      <!-- Cohort Exploration Figures -->
+      <div class="eda-strip">
+        <div class="eda-strip-header">
+          <h3 class="section-serif">Cohort Notes &amp; Distributions</h3>
+          <p class="muted-note">Exploratory plots from the 303 Cleveland patient records before splitting.</p>
+        </div>
+        <div class="figure-pair">
+          <figure class="editorial-figure">
+            <img
+              src="/figures/eda_cp_vs_target.png"
+              alt="Chest pain category counts and heart disease prevalence"
+              loading="lazy"
+            />
+            <figcaption>
+              <strong>Chest pain presentation vs. angiographic diagnosis.</strong>
+              Asymptomatic cases (cp = 4) represent nearly half the cohort and carry a 72.9% positive rate.
+            </figcaption>
+          </figure>
+          <figure class="editorial-figure">
+            <img
+              src="/figures/eda_distributions_by_class.png"
+              alt="Age, cholesterol, and resting blood pressure distributions split by class"
+              loading="lazy"
+            />
+            <figcaption>
+              <strong>Numeric feature overlap.</strong>
+              Substantial overlap in age, cholesterol, and resting BP explains why simple numeric cutoffs fall short.
+            </figcaption>
+          </figure>
+        </div>
+        <div class="figure-pair">
+          <figure class="editorial-figure">
+            <img
+              src="/figures/eda_class_balance.png"
+              alt="Binary target balance and original UCI severity grades 0 through 4"
+              loading="lazy"
+            />
+            <figcaption>
+              <strong>Target balance &amp; severity grades.</strong>
+              Grades 1–4 are collapsed into a single Heart Disease screening label (139 positive, 164 negative).
+            </figcaption>
+          </figure>
+          <figure class="editorial-figure">
+            <img
+              src="/figures/eda_correlation_heatmap.png"
+              alt="Pairwise correlation matrix for the four features and target"
+              loading="lazy"
+            />
+            <figcaption>
+              <strong>Pairwise correlation matrix.</strong>
+              Linear correlation with cholesterol alone is weak (r = 0.09); chest pain category carries the clearest single signal.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <hr class="section-rule" />
+
+    <!-- Plain-Language Method & Limitations -->
+    <section id="method-and-limits" class="prose-grid" aria-labelledby="method-heading">
+      <article class="prose-column">
+        <p class="eyebrow">Methodology</p>
+        <h2 id="method-heading" class="section-serif">How this works</h2>
+        <p>
+          The training pipeline draws from the UCI Cleveland Heart Disease dataset (303 records). After checking for
+          missing entries, duplicates, and impossible measurements such as zero cholesterol, it collapses the five-level
+          angiographic severity grade (0–4) into two practical outcomes: <em>No Heart Disease</em> (0) and
+          <em>Heart Disease</em> (1–4).
+        </p>
+        <p>
+          Before any transformation runs, the cohort is split 80/20 with stratification (242 training rows, 61 holdout
+          test rows, random seed 42). Numeric measurements—age, cholesterol, and resting blood pressure—are standardized
+          and chest pain codes are one-hot encoded strictly inside each cross-validation fold so test observations never
+          leak into preprocessing statistics.
+        </p>
+        <p>
+          Five algorithms—Logistic Regression, K-Nearest Neighbors, Decision Tree, Random Forest, and an RBF Support
+          Vector Machine—are tuned via 5-fold stratified grid search. When selecting the primary model, recall and F1
+          take priority over raw accuracy because missing an actual cardiac case is more serious in early screening
+          than flagging a clear patient for a closer look.
+        </p>
+      </article>
+
+      <article class="prose-column">
+        <p class="eyebrow">Scope &amp; Cautions</p>
+        <h2 class="section-serif">Limitations</h2>
+        <p>
+          <strong>Only four basic inputs.</strong> The full Cleveland study recorded 13 variables including exercise
+          electrocardiograms, ST-segment depression, thallium stress scans, and fluoroscopy vessel counts. Restricting
+          this model to age, total cholesterol, resting blood pressure, and chest pain leaves out the strongest clinical
+          tests, capping 5-fold cross-validation F1 around 72–73% (and overall 4-feature performance typically in the
+          70–78% range across splits).
+        </p>
+        <p>
+          <strong>Small historical hospital cohort.</strong> Three hundred three patients evaluated at the Cleveland
+          Clinic in the late 1980s do not represent every population today. Because patients referred for coronary
+          angiography without typical chest pain often arrived due to abnormal silent stress tests, asymptomatic
+          (<code>cp = 4</code>) carries unusually high risk in this dataset.
+        </p>
+        <p>
+          <strong>Educational project, not medical advice.</strong> Never use these numbers to diagnose, rule out, or
+          change treatment for cardiovascular disease. Always consult a qualified physician for medical decisions.
+        </p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Heart Disease Risk Classification · UCI ML Repository (id=45)</span>
+      <span>Built for educational comparison — not for clinical diagnosis</span>
+    </div>
+  </footer>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>
