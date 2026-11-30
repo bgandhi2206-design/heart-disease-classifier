@@ -37,7 +37,9 @@ def test_predict_patient_output_shape_and_valid_labels() -> None:
         assert vote["predicted_class"] == CLASS_LABELS[vote["predicted_label"]]
         assert 0.0 <= vote["probability"] <= 1.0
 
-    expected_agree = sum(1 for vote in votes if vote["predicted_label"] == result["predicted_label"])
+    expected_agree = sum(
+        1 for vote in votes if vote["predicted_label"] == result["predicted_label"]
+    )
     assert result["agreement"]["total_models"] == 5
     assert result["agreement"]["agree_count"] == expected_agree
     assert "not a medical diagnosis" in result["disclaimer"].lower()
